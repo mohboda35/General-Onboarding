@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wild AI — Client Onboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg-2: #121212;
+    --bg-3: #181818;
+    --line: #232323;
+    --line-2: #2e2e2e;
+    --text: #f2f2f2;
+    --muted: #8a8a8a;
+    --dim: #5a5a5a;
+    --accent: #C8FF3E;
+    --accent-ink: #0a0a0a;
+    --danger: #ff5a5a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; font-weight: 300; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; }
+
+  /* Config banner */
+  .config-banner {
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-2);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .config-banner .label {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .config-banner input {
+    flex: 1;
+    min-width: 280px;
+    background: var(--bg);
+    border: 1px solid var(--line-2);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 300;
+  }
+  .config-banner input:focus { outline: none; border-color: var(--accent); }
+  .config-banner .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--dim);
+  }
+  .config-banner .status-dot.ok { background: var(--accent); }
+
+  /* Layout */
+  .shell { display: grid; grid-template-columns: 340px 1fr; min-height: calc(100vh - 56px); }
+
+  /* Sidebar */
+  .sidebar {
+    border-right: 1px solid var(--line);
+    padding: 44px 36px 36px;
+    background: var(--bg);
+    position: sticky; top: 56px; align-self: start;
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+  .brand {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand .mark {
+    width: 10px; height: 10px; background: var(--accent);
+    display: inline-block;
+  }
+  .tagline {
+    font-size: 12px; color: var(--muted);
+    letter-spacing: 0.04em;
+    margin-bottom: 48px;
+  }
+
+  .progress {
+    margin-bottom: 36px;
+  }
+  .progress-track {
+    height: 2px; background: var(--line); border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent);
+    width: 0%; transition: width 0.5s cubic-bezier(.4,.0,.2,1);
+  }
+  .progress-meta {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--muted);
+    margin-top: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .progress-meta b { color: var(--text); font-weight: 500; }
+
+  .steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+  .step-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 0;
+    cursor: not-allowed;
+    border-top: 1px solid var(--line);
+    transition: opacity 0.2s;
+  }
+  .step-item:last-child { border-bottom: 1px solid var(--line); }
+  .step-item.clickable { cursor: pointer; }
+  .step-item.clickable:hover .step-title { color: var(--accent); }
+  .step-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--dim);
+    width: 22px;
+    line-height: 22px;
+    flex-shrink: 0;
+    letter-spacing: 0.04em;
+  }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    color: var(--muted);
+    line-height: 1.3;
+    transition: color 0.2s;
+  }
+  .step-sub {
+    font-size: 11px; color: var(--dim);
+    margin-top: 2px;
+    letter-spacing: 0.02em;
+  }
+  .step-state {
+    width: 14px; height: 14px;
+    border: 1px solid var(--line-2);
+    flex-shrink: 0;
+    margin-top: 4px;
+    border-radius: 50%;
+    position: relative;
+  }
+  .step-item.active .step-state { border-color: var(--accent); background: transparent; }
+  .step-item.active .step-state::after {
+    content: ""; position: absolute; inset: 3px;
+    background: var(--accent); border-radius: 50%;
+  }
+  .step-item.active .step-num { color: var(--accent); }
+  .step-item.active .step-title { color: var(--text); }
+  .step-item.complete .step-state {
+    border-color: var(--accent); background: var(--accent);
+  }
+  .step-item.complete .step-state::after {
+    content: ""; position: absolute;
+    width: 5px; height: 8px;
+    border: solid var(--accent-ink);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    top: 1px; left: 4px;
+  }
+  .step-item.complete .step-num { color: var(--muted); }
+  .step-item.complete .step-title { color: var(--text); }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 32px;
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.04em;
+  }
+  .sidebar-footer span { color: var(--accent); }
+
+  /* Main */
+  main {
+    padding: 64px 96px 96px;
+    max-width: 920px;
+  }
+  .step-header {
+    margin-bottom: 48px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 28px;
+  }
+  .step-eyebrow {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .step-eyebrow span { color: var(--muted); margin-left: 8px; }
+  .step-h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 44px;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    margin: 0 0 14px;
+  }
+  .step-desc {
+    color: var(--muted); font-size: 15px; line-height: 1.55;
+    max-width: 60ch;
+  }
+
+  /* Form */
+  .form-step { display: none; }
+  .form-step.active {
+    display: block;
+    animation: fadeUp 0.45s cubic-bezier(.2,.7,.3,1) both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .field-group {
+    margin-bottom: 32px;
+  }
+  .field-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin-bottom: 32px;
+  }
+  .field-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  label.field-label {
+    display: block;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 10px;
+    letter-spacing: -0.005em;
+  }
+  label.field-label .req { color: var(--accent); margin-left: 4px; }
+  label.field-label .opt { color: var(--dim); margin-left: 6px; font-weight: 300; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .field-help { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+  input[type="text"], input[type="tel"], input[type="email"], input[type="time"], select, textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-2);
+    color: var(--text);
+    padding: 10px 0;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 300;
+    border-radius: 0;
+    transition: border-color 0.2s;
+  }
+  input::placeholder, textarea::placeholder { color: var(--dim); }
+  input:focus, select:focus, textarea:focus { outline: none; border-bottom-color: var(--accent); }
+  input.error { border-bottom-color: var(--danger); }
+
+  textarea {
+    min-height: 90px;
+    resize: vertical;
+    line-height: 1.55;
+    border: 1px solid var(--line-2);
+    padding: 14px 16px;
+    border-radius: 4px;
+  }
+  textarea:focus { border-color: var(--accent); }
+
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%23C8FF3E' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    padding-right: 30px;
+    cursor: pointer;
+  }
+  select option { background: var(--bg-2); color: var(--text); }
+
+  .time-range {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .time-range input { flex: 1; }
+  .time-range .sep { color: var(--dim); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* Radio cards */
+  .radio-stack { display: flex; flex-direction: column; gap: 10px; }
+  .radio-card {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--line-2);
+    border-radius: 4px;
+    cursor: pointer;
+    background: var(--bg-2);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .radio-card:hover { border-color: var(--line-2); background: var(--bg-3); }
+  .radio-card input { position: absolute; opacity: 0; pointer-events: none; }
+  .radio-mark {
+    width: 16px; height: 16px;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 2px;
+    position: relative;
+    transition: border-color 0.15s;
+  }
+  .radio-card:has(input:checked) {
+    border-color: var(--accent);
+    background: rgba(200, 255, 62, 0.04);
+  }
+  .radio-card:has(input:checked) .radio-mark { border-color: var(--accent); }
+  .radio-card:has(input:checked) .radio-mark::after {
+    content: ""; position: absolute; inset: 3px;
+    background: var(--accent); border-radius: 50%;
+  }
+  .radio-card-text { flex: 1; }
+  .radio-card-title { font-size: 14px; font-weight: 400; color: var(--text); }
+  .radio-card-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+
+  /* Checkbox grid */
+  .checkbox-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .checkbox-grid.two { grid-template-columns: repeat(2, 1fr); }
+  .check-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--line-2);
+    border-radius: 4px;
+    cursor: pointer;
+    background: var(--bg-2);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .check-card:hover { background: var(--bg-3); }
+  .check-card input { position: absolute; opacity: 0; pointer-events: none; }
+  .check-mark {
+    width: 16px; height: 16px;
+    border: 1px solid var(--line-2);
+    border-radius: 3px;
+    flex-shrink: 0;
+    position: relative;
+    transition: all 0.15s;
+  }
+  .check-card:has(input:checked) {
+    border-color: var(--accent);
+    background: rgba(200, 255, 62, 0.04);
+  }
+  .check-card:has(input:checked) .check-mark {
+    background: var(--accent); border-color: var(--accent);
+  }
+  .check-card:has(input:checked) .check-mark::after {
+    content: ""; position: absolute;
+    width: 4px; height: 8px;
+    border: solid var(--accent-ink);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    top: 1px; left: 5px;
+  }
+  .check-card-label { font-size: 13px; color: var(--text); }
+
+  /* Conditional */
+  .conditional {
+    display: none;
+    margin-top: 16px;
+    padding-left: 18px;
+    border-left: 1px solid var(--accent);
+    animation: fadeUp 0.3s ease;
+  }
+  .conditional.show { display: block; }
+
+  /* FAQ block */
+  .faq-block {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 24px 26px;
+    margin-bottom: 16px;
+    background: var(--bg-2);
+  }
+  .faq-block-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  /* Buttons */
+  .nav-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 56px; padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+  button {
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    padding: 14px 28px;
+    font-weight: 500;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .btn-primary:hover { background: #d5ff5e; }
+  .btn-primary .arr { transition: transform 0.2s; }
+  .btn-primary:hover .arr { transform: translateX(3px); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    padding: 14px 18px;
+    font-weight: 400;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+  }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-ghost:disabled { opacity: 0; pointer-events: none; }
+
+  /* Success */
+  .success-screen {
+    display: none;
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 40px;
+  }
+  .success-screen.show { display: flex; animation: fadeUp 0.6s ease both; }
+  .success-inner { max-width: 540px; }
+  .check-circle {
+    width: 80px; height: 80px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 36px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .check-circle::before {
+    content: ""; position: absolute; inset: -8px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    opacity: 0.3;
+    animation: pulseRing 2s ease-in-out infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { transform: scale(1); opacity: 0.3; }
+    50% { transform: scale(1.08); opacity: 0; }
+  }
+  .check-circle svg { width: 36px; height: 36px; }
+  .success-eyebrow {
+    font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 18px;
+  }
+  .success-screen h2 {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 48px; letter-spacing: -0.025em; line-height: 1.05;
+    margin: 0 0 20px;
+  }
+  .success-screen p {
+    color: var(--muted); font-size: 15px; line-height: 1.6;
+    margin-bottom: 36px;
+  }
+  .success-meta {
+    display: flex; gap: 36px; justify-content: center;
+    padding-top: 28px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .success-meta b { color: var(--text); display: block; font-weight: 400; font-size: 13px; margin-top: 4px; font-family: 'Syne', sans-serif; }
+
+  /* Validation message */
+  .error-msg {
+    color: var(--danger); font-size: 12px; margin-top: 6px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* Mobile */
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar {
+      position: static; height: auto;
+      padding: 28px 24px;
+      border-right: none;
+      border-bottom: 1px solid var(--line);
+    }
+    .tagline { margin-bottom: 28px; }
+    .steps { display: none; }
+    .sidebar-footer { display: none; }
+    main { padding: 36px 24px 64px; }
+    .step-h1 { font-size: 32px; }
+    .field-row, .field-row.three { grid-template-columns: 1fr; gap: 0; margin-bottom: 0; }
+    .field-row > .field-group { margin-bottom: 32px; }
+    .checkbox-grid, .checkbox-grid.two { grid-template-columns: 1fr 1fr; }
+    .config-banner { padding: 12px 20px; }
+    .success-screen h2 { font-size: 32px; }
+  }
+  @media (max-width: 500px) {
+    .checkbox-grid, .checkbox-grid.two { grid-template-columns: 1fr; }
+    .config-banner input { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Config -->
+<div class="config-banner">
+  <span class="status-dot" id="statusDot"></span>
+  <span class="label">Google Apps Script Web App URL</span>
+  <input type="text" id="webhookUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+</div>
+
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand"><span class="mark"></span>WILD AI</div>
+    <div class="tagline">Voice receptionist · onboarding</div>
+
+    <div class="progress">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-meta">
+        <span>Step <b id="stepNumLabel">01</b> / 06</span>
+        <span><b id="stepPctLabel">0%</b> complete</span>
+      </div>
+    </div>
+
+    <ol class="steps" id="stepsList">
+      <li class="step-item active" data-step="1">
+        <span class="step-num">01</span>
+        <div class="step-body">
+          <div class="step-title">Business Basics</div>
+          <div class="step-sub">Name, contact, hours</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="2">
+        <span class="step-num">02</span>
+        <div class="step-body">
+          <div class="step-title">Services Offered</div>
+          <div class="step-sub">What you handle</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="3">
+        <span class="step-num">03</span>
+        <div class="step-body">
+          <div class="step-title">Appointment & Booking</div>
+          <div class="step-sub">Calendar logic</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="4">
+        <span class="step-num">04</span>
+        <div class="step-body">
+          <div class="step-title">Pricing & Estimates</div>
+          <div class="step-sub">Quotes and fees</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="5">
+        <span class="step-num">05</span>
+        <div class="step-body">
+          <div class="step-title">Call Handling</div>
+          <div class="step-sub">Transfers and rules</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="6">
+        <span class="step-num">06</span>
+        <div class="step-body">
+          <div class="step-title">FAQs & Extras</div>
+          <div class="step-sub">Common questions</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+    </ol>
+
+    <div class="sidebar-footer">
+      Need help? Email <span>onboarding@wildai.co</span>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main>
+    <form id="onboardingForm" autocomplete="on" novalidate>
+
+      <!-- Step 1 -->
+      <section class="form-step active" data-step="1">
+        <div class="step-header">
+          <div class="step-eyebrow">Step 01 <span>of 06</span></div>
+          <h1 class="step-h1">Tell us about your business.</h1>
+          <p class="step-desc">The basics our AI receptionist needs before it answers a single call — who you are, how to reach you, and when you're open for business.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="business_name">Business name<span class="req">*</span></label>
+            <input type="text" id="business_name" name="business_name" placeholder="e.g. Lone Star Garage Doors" />
+            <div class="error-msg" id="businessNameError">Business name is required to continue.</div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="owner_name">Owner / primary contact</label>
+            <input type="text" id="owner_name" name="owner_name" placeholder="Full name" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="main_phone">Main phone number</label>
+            <input type="tel" id="main_phone" name="main_phone" placeholder="(555) 555-0100" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="callback_phone">Callback / forwarding number</label>
+            <input type="tel" id="callback_phone" name="callback_phone" placeholder="(555) 555-0101" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="service_area">Service area</label>
+          <input type="text" id="service_area" name="service_area" placeholder="Cities, counties served, or a service radius in miles" />
+          <div class="field-help">Used by the AI to confirm jobs are in your coverage zone.</div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label">Weekday hours</label>
+            <div class="time-range">
+              <input type="time" name="weekday_open" />
+              <span class="sep">to</span>
+              <input type="time" name="weekday_close" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Weekend hours</label>
+            <div class="time-range">
+              <input type="time" name="weekend_open" />
+              <span class="sep">to</span>
+              <input type="time" name="weekend_close" />
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Emergency / after-hours policy</label>
+          <div class="radio-stack" data-conditional-group="emergency_policy">
+            <label class="radio-card">
+              <input type="radio" name="emergency_policy" value="24_7" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">24/7 emergency calls accepted</div>
+                <div class="radio-card-sub">AI dispatches you anytime, day or night.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="emergency_policy" value="next_day" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Take message after hours, call back next day</div>
+                <div class="radio-card-sub">AI captures details and queues the callback for morning.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="emergency_policy" value="transfer" data-toggle-conditional="emergencyTransfer" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Transfer true emergencies to a separate number</div>
+                <div class="radio-card-sub">Only verified emergencies get patched through.</div>
+              </span>
+            </label>
+          </div>
+          <div class="conditional" id="emergencyTransfer">
+            <div class="field-group" style="margin-top:18px; margin-bottom:0;">
+              <label class="field-label" for="emergency_transfer_number">Emergency transfer number</label>
+              <input type="tel" id="emergency_transfer_number" name="emergency_transfer_number" placeholder="(555) 555-0199" />
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" disabled>← Back</button>
+          <button type="button" class="btn-primary" data-next>Continue<span class="arr">→</span></button>
+        </div>
+      </section>
+
+      <!-- Step 2 -->
+      <section class="form-step" data-step="2">
+        <div class="step-header">
+          <div class="step-eyebrow">Step 02 <span>of 06</span></div>
+          <h1 class="step-h1">What do you actually do?</h1>
+          <p class="step-desc">So the AI doesn't quote a job you'd never touch. Pick everything you offer, plus anything you specifically won't.</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Services offered</label>
+          <div class="checkbox-grid">
+            <label class="check-card"><input type="checkbox" name="services" value="Installation" /><span class="check-mark"></span><span class="check-card-label">Installation</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Repair" /><span class="check-mark"></span><span class="check-card-label">Repair</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Maintenance" /><span class="check-mark"></span><span class="check-card-label">Maintenance</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Free Estimate" /><span class="check-mark"></span><span class="check-card-label">Free Estimate</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Spring Replacement" /><span class="check-mark"></span><span class="check-card-label">Spring Replacement</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Opener Install" /><span class="check-mark"></span><span class="check-card-label">Opener Install</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Cable Repair" /><span class="check-mark"></span><span class="check-card-label">Cable Repair</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Panel Replacement" /><span class="check-mark"></span><span class="check-card-label">Panel Replacement</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Smart/WiFi Opener" /><span class="check-mark"></span><span class="check-card-label">Smart/WiFi Opener</span></label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Market served</label>
+          <div class="radio-stack">
+            <label class="radio-card">
+              <input type="radio" name="market" value="residential" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text"><div class="radio-card-title">Residential only</div></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="market" value="commercial" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text"><div class="radio-card-title">Commercial only</div></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="market" value="both" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text"><div class="radio-card-title">Both residential and commercial</div></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="brands_specialized">Brands / door types you specialize in<span class="opt">optional</span></label>
+          <textarea id="brands_specialized" name="brands_specialized" placeholder="e.g. LiftMaster, Genie, Wayne Dalton, Clopay — sectional, roll-up, carriage"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="services_not_offered">Services you do NOT offer</label>
+          <textarea id="services_not_offered" name="services_not_offered" placeholder="The AI will politely decline these and refer the caller elsewhere."></textarea>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <button type="button" class="btn-primary" data-next>Continue<span class="arr">→</span></button>
+        </div>
+      </section>
+
+      <!-- Step 3 -->
+      <section class="form-step" data-step="3">
+        <div class="step-header">
+          <div class="step-eyebrow">Step 03 <span>of 06</span></div>
+          <h1 class="step-h1">How should bookings work?</h1>
+          <p class="step-desc">Decide how aggressively the AI books versus how much you want to triage yourself.</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Booking method</label>
+          <div class="radio-stack">
+            <label class="radio-card">
+              <input type="radio" name="booking_method" value="direct" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">AI books directly on your calendar</div>
+                <div class="radio-card-sub">Fastest. Caller gets a confirmed time in one call.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="booking_method" value="lead" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">AI takes the lead, owner calls back</div>
+                <div class="radio-card-sub">Captures info; you confirm timing personally.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="booking_method" value="hybrid" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Book direct for standard, take lead for complex</div>
+                <div class="radio-card-sub">Recommended for most shops.</div>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-row three">
+          <div class="field-group">
+            <label class="field-label">Typical availability</label>
+            <div class="radio-stack">
+              <label class="radio-card"><input type="radio" name="availability" value="same_day" /><span class="radio-mark"></span><span class="radio-card-text"><div class="radio-card-title">Same day</div></span></label>
+              <label class="radio-card"><input type="radio" name="availability" value="next_day" /><span class="radio-mark"></span><span class="radio-card-text"><div class="radio-card-title">Next day</div></span></label>
+              <label class="radio-card"><input type="radio" name="availability" value="scheduled" /><span class="radio-mark"></span><span class="radio-card-text"><div class="radio-card-title">Scheduled slots only</div></span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="service_window">Service window length</label>
+            <select id="service_window" name="service_window">
+              <option value="">Select a window</option>
+              <option value="30_min">30 minutes</option>
+              <option value="1_hr">1 hour</option>
+              <option value="2_hr">2 hours</option>
+              <option value="half_day">Half day</option>
+              <option value="full_day">Full day</option>
+            </select>
+            <div class="field-help">How precise of an arrival window you commit to.</div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="booking_destination">Where should bookings land?</label>
+            <select id="booking_destination" name="booking_destination">
+              <option value="">Select a destination</option>
+              <option value="google_calendar">Google Calendar</option>
+              <option value="sms_owner">SMS to owner</option>
+              <option value="email_owner">Email to owner</option>
+              <option value="crm">CRM</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Info the AI must collect before booking</label>
+          <div class="checkbox-grid">
+            <label class="check-card"><input type="checkbox" name="required_info" value="Full name" /><span class="check-mark"></span><span class="check-card-label">Full name</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Phone" /><span class="check-mark"></span><span class="check-card-label">Phone</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Address" /><span class="check-mark"></span><span class="check-card-label">Address</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Issue description" /><span class="check-mark"></span><span class="check-card-label">Issue description</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Email" /><span class="check-mark"></span><span class="check-card-label">Email</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Door brand/type" /><span class="check-mark"></span><span class="check-card-label">Door brand / type</span></label>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <button type="button" class="btn-primary" data-next>Continue<span class="arr">→</span></button>
+        </div>
+      </section>
+
+      <!-- Step 4 -->
+      <section class="form-step" data-step="4">
+        <div class="step-header">
+          <div class="step-eyebrow">Step 04 <span>of 06</span></div>
+          <h1 class="step-h1">Money talk.</h1>
+          <p class="step-desc">How much the AI is allowed to say about pricing — and what to do with trip fees and promos.</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Should the AI quote prices?</label>
+          <div class="radio-stack">
+            <label class="radio-card">
+              <input type="radio" name="ai_quote" value="never" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">No — always defer to on-site assessment</div>
+                <div class="radio-card-sub">Safest. AI says nothing about price.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="ai_quote" value="ballpark" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Yes — ballpark ranges only</div>
+                <div class="radio-card-sub">"Most spring jobs run $X–$Y."</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="ai_quote" value="trip_only" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Only quote the service call / trip fee</div>
+                <div class="radio-card-sub">Repairs and parts always quoted on-site.</div>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="trip_charge">Service call / trip charge<span class="opt">optional</span></label>
+            <input type="text" id="trip_charge" name="trip_charge" placeholder="e.g. $89 flat" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="trip_waived">Is trip fee waived with repair?</label>
+            <select id="trip_waived" name="trip_waived">
+              <option value="">Select an option</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="none">No trip fee</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="price_ranges">Ballpark price ranges<span class="opt">optional</span></label>
+          <textarea id="price_ranges" name="price_ranges" placeholder="e.g. Spring replacement $200–$350 · Opener install $400–$600 · Cable repair $150–$200"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="active_promotions">Active promotions<span class="opt">optional</span></label>
+          <textarea id="active_promotions" name="active_promotions" placeholder="e.g. $25 off first-time customers through end of month"></textarea>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <button type="button" class="btn-primary" data-next>Continue<span class="arr">→</span></button>
+        </div>
+      </section>
+
+      <!-- Step 5 -->
+      <section class="form-step" data-step="5">
+        <div class="step-header">
+          <div class="step-eyebrow">Step 05 <span>of 06</span></div>
+          <h1 class="step-h1">Live transfers & escalations.</h1>
+          <p class="step-desc">When the AI should hand a real human the phone — and what to do when nobody's around.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="live_transfer">Live transfer phone number</label>
+            <input type="tel" id="live_transfer" name="live_transfer" placeholder="(555) 555-0123" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="missed_transfer">If the transfer is missed</label>
+            <select id="missed_transfer" name="missed_transfer">
+              <option value="">Select fallback behavior</option>
+              <option value="voicemail">AI takes voicemail</option>
+              <option value="book">AI books them</option>
+              <option value="callback">Tell caller we'll call back</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="must_transfer">Calls that MUST be transferred live</label>
+          <textarea id="must_transfer" name="must_transfer" placeholder="e.g. Existing customer follow-ups, warranty disputes, large commercial accounts"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="never_handle">Calls the AI should NEVER handle alone</label>
+          <textarea id="never_handle" name="never_handle" placeholder="e.g. Insurance claims, billing disputes, anything involving legal language"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">After-hours handling</label>
+          <div class="radio-stack">
+            <label class="radio-card">
+              <input type="radio" name="after_hours" value="message" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Take a message, call back next business day</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="after_hours" value="oncall" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Transfer emergencies to the on-call number</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="after_hours" value="morning" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Book them into the next available morning slot</div>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <button type="button" class="btn-primary" data-next>Continue<span class="arr">→</span></button>
+        </div>
+      </section>
+
+      <!-- Step 6 -->
+      <section class="form-step" data-step="6">
+        <div class="step-header">
+          <div class="step-eyebrow">Step 06 <span>of 06</span></div>
+          <h1 class="step-h1">FAQs & the fine print.</h1>
+          <p class="step-desc">Anything else the AI needs in its brain — common questions, warranty language, internal policies.</p>
+        </div>
+
+        <div class="faq-block">
+          <div class="faq-block-title">FAQ 01</div>
+          <div class="field-group" style="margin-bottom:18px;">
+            <label class="field-label" for="faq1_q">Question</label>
+            <input type="text" id="faq1_q" name="faq1_q" placeholder="e.g. Do you work on commercial overhead doors?" />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label" for="faq1_a">Answer</label>
+            <input type="text" id="faq1_a" name="faq1_a" placeholder="The exact wording the AI should use." />
+          </div>
+        </div>
+
+        <div class="faq-block">
+          <div class="faq-block-title">FAQ 02</div>
+          <div class="field-group" style="margin-bottom:18px;">
+            <label class="field-label" for="faq2_q">Question</label>
+            <input type="text" id="faq2_q" name="faq2_q" placeholder="e.g. How long does a spring replacement take?" />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label" for="faq2_a">Answer</label>
+            <input type="text" id="faq2_a" name="faq2_a" placeholder="The exact wording the AI should use." />
+          </div>
+        </div>
+
+        <div class="faq-block">
+          <div class="faq-block-title">FAQ 03</div>
+          <div class="field-group" style="margin-bottom:18px;">
+            <label class="field-label" for="faq3_q">Question</label>
+            <input type="text" id="faq3_q" name="faq3_q" placeholder="e.g. Do you offer financing?" />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label" for="faq3_a">Answer</label>
+            <input type="text" id="faq3_a" name="faq3_a" placeholder="The exact wording the AI should use." />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="warranty">Warranty / guarantee policy</label>
+          <textarea id="warranty" name="warranty" placeholder="e.g. 1-year warranty on parts and labor for all spring replacements"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="extras">Anything else the AI must know</label>
+          <textarea id="extras" name="extras" placeholder="Internal jargon, scheduling quirks, things you'd tell a brand-new dispatcher on day one."></textarea>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <button type="submit" class="btn-primary" id="submitBtn">Submit onboarding<span class="arr">→</span></button>
+        </div>
+      </section>
+
+    </form>
+  </main>
+</div>
+
+<!-- Success screen -->
+<div class="success-screen" id="successScreen">
+  <div class="success-inner">
+    <div class="check-circle">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M5 12.5l4.5 4.5L19 7" stroke="#C8FF3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="success-eyebrow">Onboarding complete</div>
+    <h2>You're in. We'll take it from here.</h2>
+    <p>Your responses are on their way to the Wild AI build team. We'll have a working voice agent ready for a test call within 48 hours — keep an eye on the inbox you registered with.</p>
+    <div class="success-meta">
+      <div>Submitted<b id="submittedAt">—</b></div>
+      <div>Reference<b id="refCode">—</b></div>
+      <div>Build ETA<b>48 hours</b></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const TOTAL_STEPS = 6;
+  let currentStep = 1;
+  const completed = new Set();
+
+  const stepsList = document.getElementById('stepsList');
+  const stepItems = stepsList.querySelectorAll('.step-item');
+  const formSteps = document.querySelectorAll('.form-step');
+  const progressFill = document.getElementById('progressFill');
+  const stepNumLabel = document.getElementById('stepNumLabel');
+  const stepPctLabel = document.getElementById('stepPctLabel');
+  const webhookInput = document.getElementById('webhookUrl');
+  const statusDot = document.getElementById('statusDot');
+
+  // Restore webhook URL
+  const savedUrl = localStorage.getItem('wildai_webhook');
+  if (savedUrl) { webhookInput.value = savedUrl; statusDot.classList.add('ok'); }
+  webhookInput.addEventListener('input', () => {
+    const v = webhookInput.value.trim();
+    localStorage.setItem('wildai_webhook', v);
+    statusDot.classList.toggle('ok', v.length > 10);
+  });
+
+  // Conditional reveal
+  document.querySelectorAll('[data-toggle-conditional]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const target = document.getElementById(radio.dataset.toggleConditional);
+      const group = radio.closest('[data-conditional-group]');
+      if (!group || !target) return;
+      const checked = group.querySelector('[data-toggle-conditional]:checked');
+      target.classList.toggle('show', !!checked);
+    });
+  });
+  // Hide conditional if a sibling (non-conditional) is selected
+  document.querySelectorAll('[data-conditional-group]').forEach(group => {
+    group.querySelectorAll('input[type="radio"]').forEach(r => {
+      r.addEventListener('change', () => {
+        if (!r.hasAttribute('data-toggle-conditional')) {
+          const targetId = group.querySelector('[data-toggle-conditional]').dataset.toggleConditional;
+          document.getElementById(targetId).classList.remove('show');
+        }
+      });
+    });
+  });
+
+  function updateProgress() {
+    const pct = Math.round((completed.size / TOTAL_STEPS) * 100);
+    progressFill.style.width = pct + '%';
+    stepPctLabel.textContent = pct + '%';
+    stepNumLabel.textContent = String(currentStep).padStart(2, '0');
+
+    stepItems.forEach(item => {
+      const n = parseInt(item.dataset.step, 10);
+      item.classList.remove('active', 'complete', 'clickable');
+      if (completed.has(n)) item.classList.add('complete');
+      if (n === currentStep) item.classList.add('active');
+      if (completed.has(n) || n < currentStep) item.classList.add('clickable');
+    });
+  }
+
+  function goToStep(n) {
+    if (n < 1 || n > TOTAL_STEPS) return;
+    formSteps.forEach(s => s.classList.remove('active'));
+    const target = document.querySelector(`.form-step[data-step="${n}"]`);
+    target.classList.add('active');
+    currentStep = n;
+    updateProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function validateStep(n) {
+    if (n === 1) {
+      const bn = document.getElementById('business_name');
+      if (!bn.value.trim()) {
+        bn.classList.add('error');
+        document.getElementById('businessNameError').classList.add('show');
+        bn.focus();
+        return false;
+      }
+      bn.classList.remove('error');
+      document.getElementById('businessNameError').classList.remove('show');
+    }
+    return true;
+  }
+
+  // Clear error on input
+  document.getElementById('business_name').addEventListener('input', (e) => {
+    if (e.target.value.trim()) {
+      e.target.classList.remove('error');
+      document.getElementById('businessNameError').classList.remove('show');
+    }
+  });
+
+  // Nav buttons
+  document.querySelectorAll('[data-next]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!validateStep(currentStep)) return;
+      completed.add(currentStep);
+      goToStep(currentStep + 1);
+    });
+  });
+  document.querySelectorAll('[data-prev]').forEach(btn => {
+    btn.addEventListener('click', () => goToStep(currentStep - 1));
+  });
+
+  // Sidebar click
+  stepItems.forEach(item => {
+    item.addEventListener('click', () => {
+      const n = parseInt(item.dataset.step, 10);
+      if (completed.has(n) || n < currentStep) goToStep(n);
+    });
+  });
+
+  // Submit
+  document.getElementById('onboardingForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    completed.add(currentStep);
+    updateProgress();
+
+    const data = collectFormData();
+    const url = webhookInput.value.trim();
+
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = 'Sending...';
+
+    try {
+      if (url) {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+      }
+    } catch (err) {
+      console.warn('Submission warning:', err);
+    }
+
+    showSuccess(data);
+  });
+
+  function collectFormData() {
+    const form = document.getElementById('onboardingForm');
+    const fd = new FormData(form);
+    const obj = {};
+    for (const [k, v] of fd.entries()) {
+      if (obj[k] !== undefined) {
+        if (Array.isArray(obj[k])) obj[k].push(v);
+        else obj[k] = [obj[k], v];
+      } else obj[k] = v;
+    }
+    // Normalize checkbox arrays for services/required_info
+    ['services', 'required_info'].forEach(name => {
+      const checked = [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
+      obj[name] = checked;
+    });
+    obj.__submitted_at = new Date().toISOString();
+    obj.__ref = generateRef();
+    return obj;
+  }
+
+  function generateRef() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let r = 'WA-';
+    for (let i = 0; i < 6; i++) r += chars[Math.floor(Math.random() * chars.length)];
+    return r;
+  }
+
+  function showSuccess(data) {
+    const screen = document.getElementById('successScreen');
+    document.getElementById('submittedAt').textContent =
+      new Date(data.__submitted_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    document.getElementById('refCode').textContent = data.__ref;
+    screen.classList.add('show');
+  }
+
+  updateProgress();
+})();
+</script>
+
+</body>
+</html>

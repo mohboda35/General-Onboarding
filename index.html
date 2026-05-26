@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wild AI — Client Onboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbfaf6;
+    --bg-2: #ffffff;
+    --bg-3: #f6f3ec;
+    --bg-4: #eae5d8;
+    --line: #ece8dc;
+    --line-2: #d8d3c4;
+    --text: #15131a;
+    --muted: #6a6862;
+    --dim: #b0ada4;
+
+    /* Brand accents extracted from logo */
+    --accent: #e94e1b;            /* primary orange-red — buttons, fills */
+    --accent-deep: #a01e6c;       /* magenta — accent text */
+    --accent-blue: #1e3a8a;       /* deep indigo */
+    --accent-glow: #ffa726;       /* amber dot */
+    --accent-soft: rgba(233, 78, 27, 0.10);
+    --accent-soft-2: rgba(160, 30, 108, 0.07);
+    --accent-ink: #ffffff;
+    --accent-text: #a01e6c;       /* legacy alias — magenta works for text */
+
+    /* Signature gradient — indigo → magenta → orange → amber */
+    --accent-gradient: linear-gradient(95deg, #1e3a8a 0%, #7c2d8a 28%, #d6266c 52%, #e94e1b 76%, #ffa726 100%);
+    --accent-gradient-soft: linear-gradient(95deg, rgba(30,58,138,0.10), rgba(214,38,108,0.10), rgba(233,78,27,0.10), rgba(255,167,38,0.10));
+
+    --danger: #c93030;
+    --danger-soft: rgba(201, 48, 48, 0.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; font-weight: 300; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; }
+
+  /* Focus rings — accessibility */
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: none;
+  }
+
+  /* Floating saved indicator */
+  .saved-indicator {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+  }
+  .saved-indicator.visible { opacity: 1; }
+  .saved-indicator .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent);
+  }
+  .saved-indicator.floating {
+    position: fixed;
+    top: 20px; right: 24px;
+    z-index: 60;
+    background: var(--bg-2);
+    border: 1px solid var(--line-2);
+    padding: 7px 12px;
+    border-radius: 100px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Layout */
+  .shell { display: grid; grid-template-columns: 340px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    border-right: 1px solid var(--line);
+    padding: 40px 32px 32px;
+    background: var(--bg);
+    position: sticky; top: 0; align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 6px;
+  }
+  .brand img {
+    width: 64px; height: 64px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 18px rgba(214, 38, 108, 0.25));
+  }
+  .brand .wordmark {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    background: var(--accent-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tagline {
+    font-size: 12px; color: var(--muted);
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+  }
+  .eta {
+    font-size: 11px; color: var(--dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 36px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .eta::before {
+    content: ""; width: 3px; height: 3px; background: var(--dim);
+    border-radius: 50%; display: inline-block;
+  }
+
+  .progress {
+    margin-bottom: 32px;
+  }
+  .progress-track {
+    height: 2px; background: var(--line); border-radius: 2px; overflow: hidden;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent-gradient);
+    width: 0%; transition: width 0.6s cubic-bezier(.4,.0,.2,1);
+  }
+  .progress-meta {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--muted);
+    margin-top: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .progress-meta b { color: var(--text); font-weight: 500; }
+
+  .steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+  .step-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 0;
+    cursor: not-allowed;
+    border-top: 1px solid var(--line);
+    transition: opacity 0.2s;
+    position: relative;
+  }
+  .step-item:last-child { border-bottom: 1px solid var(--line); }
+  .step-item.clickable { cursor: pointer; }
+  .step-item.clickable:hover .step-title { color: var(--accent); }
+  .step-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--dim);
+    width: 22px;
+    line-height: 22px;
+    flex-shrink: 0;
+    letter-spacing: 0.04em;
+  }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    color: var(--muted);
+    line-height: 1.3;
+    transition: color 0.2s;
+  }
+  .step-sub {
+    font-size: 11px; color: var(--dim);
+    margin-top: 2px;
+    letter-spacing: 0.02em;
+  }
+  .step-state {
+    width: 14px; height: 14px;
+    border: 1px solid var(--line-2);
+    flex-shrink: 0;
+    margin-top: 4px;
+    border-radius: 50%;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .step-item.active .step-state { border-color: var(--accent); background: transparent; }
+  .step-item.active .step-state::after {
+    content: ""; position: absolute; inset: 3px;
+    background: var(--accent); border-radius: 50%;
+  }
+  .step-item.active .step-num { color: var(--accent); }
+  .step-item.active .step-title { color: var(--text); }
+  .step-item.active::before {
+    content: ""; position: absolute; left: -32px; top: 14px; bottom: 14px;
+    width: 2px; background: var(--accent-gradient);
+  }
+  .step-item.complete .step-state {
+    border-color: var(--accent); background: var(--accent);
+  }
+  .step-item.complete .step-state::after {
+    content: ""; position: absolute;
+    width: 5px; height: 8px;
+    border: solid #ffffff;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    top: 1px; left: 4px;
+  }
+  .step-item.complete .step-num { color: var(--muted); }
+  .step-item.complete .step-title { color: var(--text); }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 32px;
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.04em;
+    line-height: 1.6;
+  }
+  .sidebar-footer .help-link { color: var(--accent-text); text-decoration: none; }
+  .sidebar-footer .help-link:hover { text-decoration: underline; }
+  .kbd-hints {
+    margin-top: 14px;
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .kbd {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    background: var(--bg-3);
+    border: 1px solid var(--line-2);
+    padding: 2px 6px;
+    border-radius: 3px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* Mobile stepper (compact pills) */
+  .mobile-stepper {
+    display: none;
+    padding: 14px 24px 0;
+    overflow-x: auto;
+    gap: 6px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 14px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-stepper::-webkit-scrollbar { display: none; }
+  .mobile-step-pill {
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 100px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--muted);
+    background: var(--bg-2);
+    scroll-snap-align: start;
+    cursor: not-allowed;
+  }
+  .mobile-step-pill.clickable { cursor: pointer; }
+  .mobile-step-pill .pill-num {
+    font-family: 'Syne', sans-serif; font-weight: 600;
+    font-size: 11px; color: var(--dim);
+  }
+  .mobile-step-pill.active { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+  .mobile-step-pill.active .pill-num { color: var(--accent-text); }
+  .mobile-step-pill.complete { border-color: var(--accent); color: var(--text); }
+  .mobile-step-pill.complete .pill-num { color: var(--accent-text); }
+  .mobile-step-pill.complete::before {
+    content: "✓"; color: var(--accent-text); font-size: 10px; margin-right: -2px;
+  }
+  .mobile-progress-bar {
+    display: none;
+    height: 2px; background: var(--line);
+    position: sticky; top: 0; z-index: 40;
+  }
+  .mobile-progress-bar .mp-fill {
+    height: 100%; background: var(--accent); width: 0%;
+    transition: width 0.6s cubic-bezier(.4,.0,.2,1);
+  }
+
+  /* Main */
+  main {
+    padding: 56px 88px 96px;
+    max-width: 920px;
+  }
+  .step-header {
+    margin-bottom: 44px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 28px;
+  }
+  .step-eyebrow {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .step-eyebrow span { color: var(--muted); }
+  .step-eyebrow .filled-count {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+  .step-eyebrow .filled-count b { color: var(--accent-text); font-weight: 500; }
+  .step-h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 42px;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    margin: 0 0 14px;
+    text-wrap: balance;
+  }
+  .step-desc {
+    color: var(--muted); font-size: 15px; line-height: 1.55;
+    max-width: 60ch;
+    text-wrap: pretty;
+  }
+
+  /* Form */
+  .form-step { display: none; }
+  .form-step.active {
+    display: block;
+    animation: fadeUp 0.4s cubic-bezier(.2,.7,.3,1) both;
+  }
+  .form-step.exiting {
+    display: block;
+    animation: fadeDown 0.2s cubic-bezier(.4,0,1,1) both;
+    position: absolute;
+    pointer-events: none;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeDown {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-8px); }
+  }
+
+  .field-group {
+    margin-bottom: 28px;
+  }
+  .field-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin-bottom: 28px;
+  }
+  .field-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  label.field-label {
+    display: flex; align-items: baseline; gap: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 10px;
+    letter-spacing: -0.005em;
+  }
+  label.field-label .req {
+    color: var(--accent); font-size: 14px;
+  }
+  label.field-label .opt {
+    color: var(--dim); font-weight: 300; font-size: 10px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    border: 1px solid var(--line-2);
+    padding: 1px 6px; border-radius: 2px;
+  }
+  .field-help { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .selection-count {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .selection-count.has-selection { color: var(--accent-text); }
+
+  input[type="text"], input[type="tel"], input[type="email"], input[type="time"], select, textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-2);
+    color: var(--text);
+    padding: 10px 0;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 300;
+    border-radius: 0;
+    transition: border-color 0.2s, padding 0.2s;
+  }
+  input::placeholder, textarea::placeholder { color: var(--dim); }
+  input:focus, select:focus, textarea:focus { outline: none; border-bottom-color: var(--accent); }
+
+  textarea {
+    min-height: 90px;
+    resize: vertical;
+    line-height: 1.55;
+    border: 1px solid var(--line-2);
+    padding: 14px 16px;
+    border-radius: 4px;
+  }
+  textarea:focus { border-color: var(--accent); border-bottom-color: var(--accent); }
+  textarea.error { border-color: var(--danger); }
+
+  input.error, select.error, textarea.error { border-bottom-color: var(--danger); }
+  input.valid { border-bottom-color: rgba(233, 78, 27, 0.5); }
+
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%23e94e1b' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    padding-right: 30px;
+    cursor: pointer;
+  }
+  select option { background: var(--bg-2); color: var(--text); }
+
+  .time-range {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .time-range input { flex: 1; }
+  .time-range .sep { color: var(--dim); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .time-range-actions {
+    display: flex; gap: 8px; margin-top: 10px;
+    font-size: 11px;
+  }
+  .time-quick {
+    background: var(--bg-2);
+    border: 1px solid var(--line-2);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 100px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.15s;
+  }
+  .time-quick:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+
+  /* Radio cards */
+  .radio-stack { display: flex; flex-direction: column; gap: 10px; }
+  .radio-card {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--line-2);
+    border-radius: 4px;
+    cursor: pointer;
+    background: var(--bg-2);
+    transition: all 0.15s;
+    position: relative;
+  }
+  .radio-card:hover { background: var(--bg-3); border-color: var(--line-2); }
+  .radio-card input { position: absolute; opacity: 0; pointer-events: none; }
+  .radio-mark {
+    width: 16px; height: 16px;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 2px;
+    position: relative;
+    transition: border-color 0.15s;
+  }
+  .radio-card:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .radio-card:has(input:checked) .radio-mark { border-color: var(--accent); }
+  .radio-card:has(input:checked) .radio-mark::after {
+    content: ""; position: absolute; inset: 3px;
+    background: var(--accent); border-radius: 50%;
+  }
+  .radio-card:has(input:focus-visible) {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .radio-card-text { flex: 1; }
+  .radio-card-title { font-size: 14px; font-weight: 400; color: var(--text); }
+  .radio-card-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .radio-card .recommended-badge {
+    position: absolute;
+    top: 14px; right: 14px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: var(--accent-gradient);
+    padding: 3px 8px;
+    border-radius: 100px;
+    font-weight: 600;
+  }
+
+  /* Checkbox grid */
+  .checkbox-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .checkbox-grid.two { grid-template-columns: repeat(2, 1fr); }
+  .check-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--line-2);
+    border-radius: 4px;
+    cursor: pointer;
+    background: var(--bg-2);
+    transition: all 0.15s;
+    position: relative;
+  }
+  .check-card:hover { background: var(--bg-3); }
+  .check-card input { position: absolute; opacity: 0; pointer-events: none; }
+  .check-mark {
+    width: 16px; height: 16px;
+    border: 1px solid var(--line-2);
+    border-radius: 3px;
+    flex-shrink: 0;
+    position: relative;
+    transition: all 0.15s;
+  }
+  .check-card:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .check-card:has(input:checked) .check-mark {
+    background: var(--accent); border-color: var(--accent);
+  }
+  .check-card:has(input:checked) .check-mark::after {
+    content: ""; position: absolute;
+    width: 4px; height: 8px;
+    border: solid #ffffff;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    top: 1px; left: 5px;
+  }
+  .check-card:has(input:focus-visible) {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .check-card-label { font-size: 13px; color: var(--text); }
+  .checkbox-quick-actions {
+    display: flex; gap: 12px; margin-top: 10px;
+    font-size: 11px;
+  }
+  .checkbox-quick-actions button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 2px 0;
+    font-family: 'DM Sans', sans-serif;
+    transition: color 0.15s;
+  }
+  .checkbox-quick-actions button:hover { color: var(--accent-text); }
+  .checkbox-quick-actions .sep { color: var(--line-2); }
+
+  /* Conditional */
+  .conditional {
+    display: none;
+    margin-top: 14px;
+    padding-left: 18px;
+    border-left: 2px solid var(--accent);
+    animation: fadeUp 0.3s ease;
+  }
+  .conditional.show { display: block; }
+
+  /* FAQ block */
+  .faq-block {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 22px 24px;
+    margin-bottom: 14px;
+    background: var(--bg-2);
+    transition: border-color 0.2s;
+  }
+  .faq-block:hover { border-color: var(--line-2); }
+  .faq-block.filled { border-color: rgba(233, 78, 27, 0.4); }
+  .faq-block-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--accent-text);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .faq-block-title .optional-tag {
+    color: var(--dim);
+    border: 1px solid var(--line-2);
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    font-weight: 300;
+  }
+
+  /* Buttons */
+  .nav-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 48px; padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+  .nav-hint {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-hint .kbd { font-size: 10px; }
+
+  button {
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--accent-gradient);
+    color: #ffffff;
+    padding: 14px 28px;
+    font-weight: 500;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    display: inline-flex; align-items: center; gap: 10px;
+    box-shadow: 0 6px 18px rgba(233, 78, 27, 0.25);
+  }
+  .btn-primary:hover { filter: brightness(1.05); box-shadow: 0 8px 22px rgba(233, 78, 27, 0.32); }
+  .btn-primary:disabled {
+    background: var(--bg-3);
+    color: var(--dim);
+    cursor: wait;
+  }
+  .btn-primary .arr { transition: transform 0.2s; }
+  .btn-primary:hover:not(:disabled) .arr { transform: translateX(3px); }
+  .btn-primary .spinner {
+    width: 14px; height: 14px;
+    border: 1.5px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .btn-primary.loading .spinner { display: inline-block; }
+  .btn-primary.loading .arr { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    padding: 14px 18px;
+    font-weight: 400;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-ghost:disabled { opacity: 0; pointer-events: none; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg-2);
+    border: 1px solid var(--danger);
+    border-left: 3px solid var(--danger);
+    color: var(--text);
+    padding: 14px 22px;
+    border-radius: 4px;
+    font-size: 13px;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s;
+    max-width: 420px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Success */
+  .success-screen {
+    display: none;
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 40px;
+  }
+  .success-screen.show { display: flex; animation: fadeUp 0.6s ease both; }
+  .success-inner { max-width: 540px; }
+  .check-circle {
+    width: 80px; height: 80px;
+    background: var(--accent-gradient);
+    border-radius: 50%;
+    margin: 0 auto 32px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    box-shadow: 0 10px 32px rgba(214, 38, 108, 0.35);
+  }
+  .check-circle::before {
+    content: ""; position: absolute; inset: -8px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    opacity: 0.3;
+    animation: pulseRing 2s ease-in-out infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { transform: scale(1); opacity: 0.3; }
+    50% { transform: scale(1.08); opacity: 0; }
+  }
+  .check-circle svg { width: 36px; height: 36px; }
+  .success-eyebrow {
+    font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--accent-text); margin-bottom: 18px;
+  }
+  .success-screen h2 {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 44px; letter-spacing: -0.025em; line-height: 1.05;
+    margin: 0 0 20px;
+  }
+  .success-screen p {
+    color: var(--muted); font-size: 15px; line-height: 1.6;
+    margin-bottom: 32px;
+  }
+  .success-meta {
+    display: flex; gap: 36px; justify-content: center; flex-wrap: wrap;
+    padding-top: 28px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .success-meta b { color: var(--text); display: block; font-weight: 400; font-size: 13px; margin-top: 4px; font-family: 'Syne', sans-serif; }
+  .success-actions {
+    margin-top: 36px;
+    display: flex; gap: 14px; justify-content: center;
+  }
+
+  /* Validation message */
+  .error-msg {
+    color: var(--danger); font-size: 12px; margin-top: 6px;
+    display: flex; align-items: center; gap: 6px;
+    opacity: 0; height: 0; overflow: hidden;
+    transition: opacity 0.2s;
+  }
+  .error-msg.show { opacity: 1; height: auto; }
+  .error-msg::before {
+    content: "!"; display: inline-flex;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--danger);
+    color: #ffffff;
+    font-size: 10px; font-weight: 700;
+    align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    flex-shrink: 0;
+  }
+
+  /* Restore banner */
+  .restore-banner {
+    background: var(--accent-soft);
+    border-bottom: 1px solid rgba(233, 78, 27, 0.25);
+    padding: 12px 28px;
+    font-size: 13px;
+    color: var(--text);
+    display: none;
+    align-items: center;
+    gap: 16px;
+    animation: fadeUp 0.4s ease;
+  }
+  .restore-banner.show { display: flex; }
+  .restore-banner .icon {
+    color: var(--accent);
+    font-size: 14px;
+  }
+  .restore-banner button {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid var(--line-2);
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .restore-banner button:hover { color: var(--text); border-color: var(--text); }
+  .restore-banner button.dismiss { border: none; }
+
+  /* Mobile */
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar {
+      position: static; height: auto;
+      padding: 24px 24px 20px;
+      border-right: none;
+      border-bottom: 1px solid var(--line);
+    }
+    .tagline { margin-bottom: 4px; }
+    .eta { margin-bottom: 18px; }
+    .progress { margin-bottom: 0; }
+    .steps { display: none; }
+    .sidebar-footer { display: none; }
+    .mobile-stepper { display: flex; }
+    main { padding: 32px 24px 64px; }
+    .step-header { margin-bottom: 32px; padding-bottom: 24px; }
+    .step-h1 { font-size: 30px; }
+    .step-desc { font-size: 14px; }
+    .field-row, .field-row.three { grid-template-columns: 1fr; gap: 0; margin-bottom: 0; }
+    .field-row > .field-group { margin-bottom: 28px; }
+    .checkbox-grid, .checkbox-grid.two { grid-template-columns: 1fr 1fr; }
+    .success-screen h2 { font-size: 30px; }
+    .success-meta { gap: 20px; }
+    .step-item.active::before { display: none; }
+    .nav-hint { display: none; }
+  }
+  @media (max-width: 500px) {
+    .checkbox-grid, .checkbox-grid.two { grid-template-columns: 1fr; }
+    .saved-indicator { display: none; }
+    .step-h1 { font-size: 26px; }
+    main { padding: 24px 20px 56px; }
+    .nav-actions { padding-top: 24px; margin-top: 32px; }
+    .btn-primary { padding: 13px 22px; font-size: 13px; }
+    .btn-ghost { padding: 13px 14px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Auto-saved indicator (floating) -->
+<span class="saved-indicator floating" id="savedIndicator"><span class="dot"></span> Saved</span>
+
+<!-- Restore banner -->
+<div class="restore-banner" id="restoreBanner">
+  <span class="icon">↻</span>
+  <span>Welcome back — we've restored your progress from your last session.</span>
+  <button type="button" id="discardBtn">Start over</button>
+  <button type="button" class="dismiss" id="dismissRestore" aria-label="Dismiss">✕</button>
+</div>
+
+<!-- Mobile progress bar (visible only on mobile) -->
+<div class="mobile-progress-bar" id="mobileProgressBar">
+  <div class="mp-fill" id="mobileProgressFill"></div>
+</div>
+
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="assets/wild-ai-logo.png" alt="Wild AI" />
+      <span class="wordmark">WILD AI</span>
+    </div>
+    <div class="tagline">Voice receptionist · onboarding</div>
+    <div class="eta">About 6 minutes · auto-saved</div>
+
+    <div class="progress">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-meta">
+        <span>Step <b id="stepNumLabel">01</b> / 06</span>
+        <span><b id="stepPctLabel">0%</b> complete</span>
+      </div>
+    </div>
+
+    <ol class="steps" id="stepsList">
+      <li class="step-item active" data-step="1">
+        <span class="step-num">01</span>
+        <div class="step-body">
+          <div class="step-title">Business Basics</div>
+          <div class="step-sub">Name, contact, hours</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="2">
+        <span class="step-num">02</span>
+        <div class="step-body">
+          <div class="step-title">Services Offered</div>
+          <div class="step-sub">What you handle</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="3">
+        <span class="step-num">03</span>
+        <div class="step-body">
+          <div class="step-title">Appointment & Booking</div>
+          <div class="step-sub">Calendar logic</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="4">
+        <span class="step-num">04</span>
+        <div class="step-body">
+          <div class="step-title">Pricing & Estimates</div>
+          <div class="step-sub">Quotes and fees</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="5">
+        <span class="step-num">05</span>
+        <div class="step-body">
+          <div class="step-title">Call Handling</div>
+          <div class="step-sub">Transfers and rules</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+      <li class="step-item" data-step="6">
+        <span class="step-num">06</span>
+        <div class="step-body">
+          <div class="step-title">FAQs & Extras</div>
+          <div class="step-sub">Common questions</div>
+        </div>
+        <span class="step-state"></span>
+      </li>
+    </ol>
+
+    <div class="sidebar-footer">
+      Need help?<br />
+      <a class="help-link" href="mailto:onboarding@wildai.co">onboarding@wildai.co</a>
+      <div class="kbd-hints">
+        <span class="kbd">Enter</span>
+        <span class="kbd">→</span>
+        <span class="kbd">Esc</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile stepper -->
+  <div class="mobile-stepper" id="mobileStepper" role="tablist" aria-label="Form steps">
+    <button type="button" class="mobile-step-pill active" data-step="1"><span class="pill-num">01</span> Basics</button>
+    <button type="button" class="mobile-step-pill" data-step="2"><span class="pill-num">02</span> Services</button>
+    <button type="button" class="mobile-step-pill" data-step="3"><span class="pill-num">03</span> Booking</button>
+    <button type="button" class="mobile-step-pill" data-step="4"><span class="pill-num">04</span> Pricing</button>
+    <button type="button" class="mobile-step-pill" data-step="5"><span class="pill-num">05</span> Calls</button>
+    <button type="button" class="mobile-step-pill" data-step="6"><span class="pill-num">06</span> FAQs</button>
+  </div>
+
+  <!-- Main -->
+  <main>
+    <form id="onboardingForm" autocomplete="on" novalidate>
+
+      <!-- Step 1 -->
+      <section class="form-step active" data-step="1" data-step-name="Business Basics">
+        <div class="step-header">
+          <div class="step-eyebrow">
+            Step 01 <span>of 06</span>
+            <span class="filled-count"><b data-filled-for="1">0</b> of <span data-total-for="1">9</span> filled</span>
+          </div>
+          <h1 class="step-h1">Tell us about your business.</h1>
+          <p class="step-desc">The basics our AI receptionist needs before it answers a single call — who you are, how to reach you, and when you're open for business.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="business_name">Business name <span class="req" aria-label="required">*</span></label>
+            <input type="text" id="business_name" name="business_name" placeholder="e.g. Lone Star Garage Doors" data-trackable required aria-required="true" />
+            <div class="error-msg" id="businessNameError">Business name is required to continue.</div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="owner_name">Owner / primary contact</label>
+            <input type="text" id="owner_name" name="owner_name" placeholder="Full name" data-trackable />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="main_phone">Main phone number</label>
+            <input type="tel" id="main_phone" name="main_phone" placeholder="(555) 555-0100" data-trackable data-phone />
+            <div class="error-msg" data-error-for="main_phone">Please enter a complete phone number.</div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="callback_phone">Callback / forwarding number</label>
+            <input type="tel" id="callback_phone" name="callback_phone" placeholder="(555) 555-0101" data-trackable data-phone />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="service_area">Service area</label>
+          <input type="text" id="service_area" name="service_area" placeholder="Cities, counties served, or a service radius in miles" data-trackable />
+          <div class="field-help">Used by the AI to confirm jobs are in your coverage zone.</div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label">Weekday hours</label>
+            <div class="time-range" data-trackable-group>
+              <input type="time" name="weekday_open" data-trackable />
+              <span class="sep">to</span>
+              <input type="time" name="weekday_close" data-trackable />
+            </div>
+            <div class="time-range-actions">
+              <button type="button" class="time-quick" data-time-preset="weekday" data-open="08:00" data-close="17:00">8a — 5p</button>
+              <button type="button" class="time-quick" data-time-preset="weekday" data-open="07:00" data-close="18:00">7a — 6p</button>
+              <button type="button" class="time-quick" data-time-preset="weekday" data-open="00:00" data-close="23:59">24 hrs</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Weekend hours</label>
+            <div class="time-range" data-trackable-group>
+              <input type="time" name="weekend_open" data-trackable />
+              <span class="sep">to</span>
+              <input type="time" name="weekend_close" data-trackable />
+            </div>
+            <div class="time-range-actions">
+              <button type="button" class="time-quick" data-time-preset="weekend" data-open="09:00" data-close="14:00">9a — 2p</button>
+              <button type="button" class="time-quick" data-time-preset="weekend" data-open="08:00" data-close="17:00">8a — 5p</button>
+              <button type="button" class="time-quick" data-time-preset="weekend" data-open="" data-close="">Closed</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Emergency / after-hours policy</label>
+          <div class="radio-stack" data-conditional-group="emergency_policy" data-trackable-group>
+            <label class="radio-card">
+              <input type="radio" name="emergency_policy" value="24_7" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">24/7 emergency calls accepted</div>
+                <div class="radio-card-sub">AI dispatches you anytime, day or night.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="emergency_policy" value="next_day" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Take message after hours, call back next day</div>
+                <div class="radio-card-sub">AI captures details and queues the callback for morning.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="emergency_policy" value="transfer" data-trackable data-toggle-conditional="emergencyTransfer" />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Transfer true emergencies to a separate number</div>
+                <div class="radio-card-sub">Only verified emergencies get patched through.</div>
+              </span>
+            </label>
+          </div>
+          <div class="conditional" id="emergencyTransfer">
+            <div class="field-group" style="margin-top:18px; margin-bottom:0;">
+              <label class="field-label" for="emergency_transfer_number">Emergency transfer number</label>
+              <input type="tel" id="emergency_transfer_number" name="emergency_transfer_number" placeholder="(555) 555-0199" data-trackable data-phone />
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" disabled>← Back</button>
+          <div style="display:flex; align-items:center; gap:20px;">
+            <div class="nav-hint"><span class="kbd">Enter</span> to continue</div>
+            <button type="button" class="btn-primary" data-next>Continue <span class="arr">→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2 -->
+      <section class="form-step" data-step="2" data-step-name="Services Offered">
+        <div class="step-header">
+          <div class="step-eyebrow">
+            Step 02 <span>of 06</span>
+            <span class="filled-count"><b data-filled-for="2">0</b> of <span data-total-for="2">4</span> filled</span>
+          </div>
+          <h1 class="step-h1">What do you actually do?</h1>
+          <p class="step-desc">So the AI doesn't quote a job you'd never touch. Pick everything you offer, plus anything you specifically won't.</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">
+            Services offered
+            <span class="selection-count" data-count-for="services">0 selected</span>
+          </label>
+          <div class="checkbox-grid" data-trackable-group>
+            <label class="check-card"><input type="checkbox" name="services" value="Installation" data-trackable /><span class="check-mark"></span><span class="check-card-label">Installation</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Repair" data-trackable /><span class="check-mark"></span><span class="check-card-label">Repair</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Maintenance" data-trackable /><span class="check-mark"></span><span class="check-card-label">Maintenance</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Free Estimate" data-trackable /><span class="check-mark"></span><span class="check-card-label">Free Estimate</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Spring Replacement" data-trackable /><span class="check-mark"></span><span class="check-card-label">Spring Replacement</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Opener Install" data-trackable /><span class="check-mark"></span><span class="check-card-label">Opener Install</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Cable Repair" data-trackable /><span class="check-mark"></span><span class="check-card-label">Cable Repair</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Panel Replacement" data-trackable /><span class="check-mark"></span><span class="check-card-label">Panel Replacement</span></label>
+            <label class="check-card"><input type="checkbox" name="services" value="Smart/WiFi Opener" data-trackable /><span class="check-mark"></span><span class="check-card-label">Smart/WiFi Opener</span></label>
+          </div>
+          <div class="checkbox-quick-actions">
+            <button type="button" data-check-all="services">Select all</button>
+            <span class="sep">|</span>
+            <button type="button" data-check-none="services">Clear</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Market served</label>
+          <div class="radio-stack">
+            <label class="radio-card">
+              <input type="radio" name="market" value="residential" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text"><div class="radio-card-title">Residential only</div></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="market" value="commercial" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text"><div class="radio-card-title">Commercial only</div></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="market" value="both" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text"><div class="radio-card-title">Both residential and commercial</div></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="brands_specialized">Brands / door types you specialize in <span class="opt">Optional</span></label>
+          <textarea id="brands_specialized" name="brands_specialized" placeholder="e.g. LiftMaster, Genie, Wayne Dalton, Clopay — sectional, roll-up, carriage" data-trackable></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="services_not_offered">Services you do NOT offer</label>
+          <textarea id="services_not_offered" name="services_not_offered" placeholder="The AI will politely decline these and refer the caller elsewhere." data-trackable></textarea>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <div style="display:flex; align-items:center; gap:20px;">
+            <div class="nav-hint"><span class="kbd">Enter</span> to continue</div>
+            <button type="button" class="btn-primary" data-next>Continue <span class="arr">→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 3 -->
+      <section class="form-step" data-step="3" data-step-name="Appointment & Booking">
+        <div class="step-header">
+          <div class="step-eyebrow">
+            Step 03 <span>of 06</span>
+            <span class="filled-count"><b data-filled-for="3">0</b> of <span data-total-for="3">5</span> filled</span>
+          </div>
+          <h1 class="step-h1">How should bookings work?</h1>
+          <p class="step-desc">Decide how aggressively the AI books versus how much you want to triage yourself.</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Booking method</label>
+          <div class="radio-stack">
+            <label class="radio-card">
+              <input type="radio" name="booking_method" value="direct" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">AI books directly on your calendar</div>
+                <div class="radio-card-sub">Fastest. Caller gets a confirmed time in one call.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="booking_method" value="lead" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">AI takes the lead, owner calls back</div>
+                <div class="radio-card-sub">Captures info; you confirm timing personally.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="booking_method" value="hybrid" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Book direct for standard, take lead for complex</div>
+                <div class="radio-card-sub">Recommended for most shops.</div>
+              </span>
+              <span class="recommended-badge">Recommended</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-row three">
+          <div class="field-group">
+            <label class="field-label">Typical availability</label>
+            <div class="radio-stack">
+              <label class="radio-card"><input type="radio" name="availability" value="same_day" data-trackable /><span class="radio-mark"></span><span class="radio-card-text"><div class="radio-card-title">Same day</div></span></label>
+              <label class="radio-card"><input type="radio" name="availability" value="next_day" data-trackable /><span class="radio-mark"></span><span class="radio-card-text"><div class="radio-card-title">Next day</div></span></label>
+              <label class="radio-card"><input type="radio" name="availability" value="scheduled" data-trackable /><span class="radio-mark"></span><span class="radio-card-text"><div class="radio-card-title">Scheduled slots only</div></span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="service_window">Service window length</label>
+            <select id="service_window" name="service_window" data-trackable>
+              <option value="">Select a window</option>
+              <option value="30_min">30 minutes</option>
+              <option value="1_hr">1 hour</option>
+              <option value="2_hr">2 hours</option>
+              <option value="half_day">Half day</option>
+              <option value="full_day">Full day</option>
+            </select>
+            <div class="field-help">How precise of an arrival window you commit to.</div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="booking_destination">Where should bookings land?</label>
+            <select id="booking_destination" name="booking_destination" data-trackable>
+              <option value="">Select a destination</option>
+              <option value="google_calendar">Google Calendar</option>
+              <option value="sms_owner">SMS to owner</option>
+              <option value="email_owner">Email to owner</option>
+              <option value="crm">CRM</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">
+            Info the AI must collect before booking
+            <span class="selection-count" data-count-for="required_info">0 selected</span>
+          </label>
+          <div class="checkbox-grid" data-trackable-group>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Full name" data-trackable /><span class="check-mark"></span><span class="check-card-label">Full name</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Phone" data-trackable /><span class="check-mark"></span><span class="check-card-label">Phone</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Address" data-trackable /><span class="check-mark"></span><span class="check-card-label">Address</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Issue description" data-trackable /><span class="check-mark"></span><span class="check-card-label">Issue description</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Email" data-trackable /><span class="check-mark"></span><span class="check-card-label">Email</span></label>
+            <label class="check-card"><input type="checkbox" name="required_info" value="Door brand/type" data-trackable /><span class="check-mark"></span><span class="check-card-label">Door brand / type</span></label>
+          </div>
+          <div class="checkbox-quick-actions">
+            <button type="button" data-check-all="required_info">Select all</button>
+            <span class="sep">|</span>
+            <button type="button" data-check-none="required_info">Clear</button>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <div style="display:flex; align-items:center; gap:20px;">
+            <div class="nav-hint"><span class="kbd">Enter</span> to continue</div>
+            <button type="button" class="btn-primary" data-next>Continue <span class="arr">→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 4 -->
+      <section class="form-step" data-step="4" data-step-name="Pricing & Estimates">
+        <div class="step-header">
+          <div class="step-eyebrow">
+            Step 04 <span>of 06</span>
+            <span class="filled-count"><b data-filled-for="4">0</b> of <span data-total-for="4">5</span> filled</span>
+          </div>
+          <h1 class="step-h1">Money talk.</h1>
+          <p class="step-desc">How much the AI is allowed to say about pricing — and what to do with trip fees and promos.</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Should the AI quote prices?</label>
+          <div class="radio-stack">
+            <label class="radio-card">
+              <input type="radio" name="ai_quote" value="never" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">No — always defer to on-site assessment</div>
+                <div class="radio-card-sub">Safest. AI says nothing about price.</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="ai_quote" value="ballpark" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Yes — ballpark ranges only</div>
+                <div class="radio-card-sub">"Most spring jobs run $X–$Y."</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="ai_quote" value="trip_only" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Only quote the service call / trip fee</div>
+                <div class="radio-card-sub">Repairs and parts always quoted on-site.</div>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="trip_charge">Service call / trip charge <span class="opt">Optional</span></label>
+            <input type="text" id="trip_charge" name="trip_charge" placeholder="e.g. $89 flat" data-trackable />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="trip_waived">Is trip fee waived with repair?</label>
+            <select id="trip_waived" name="trip_waived" data-trackable>
+              <option value="">Select an option</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="none">No trip fee</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="price_ranges">Ballpark price ranges <span class="opt">Optional</span></label>
+          <textarea id="price_ranges" name="price_ranges" placeholder="e.g. Spring replacement $200–$350 · Opener install $400–$600 · Cable repair $150–$200" data-trackable></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="active_promotions">Active promotions <span class="opt">Optional</span></label>
+          <textarea id="active_promotions" name="active_promotions" placeholder="e.g. $25 off first-time customers through end of month" data-trackable></textarea>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <div style="display:flex; align-items:center; gap:20px;">
+            <div class="nav-hint"><span class="kbd">Enter</span> to continue</div>
+            <button type="button" class="btn-primary" data-next>Continue <span class="arr">→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 5 -->
+      <section class="form-step" data-step="5" data-step-name="Call Handling">
+        <div class="step-header">
+          <div class="step-eyebrow">
+            Step 05 <span>of 06</span>
+            <span class="filled-count"><b data-filled-for="5">0</b> of <span data-total-for="5">5</span> filled</span>
+          </div>
+          <h1 class="step-h1">Live transfers & escalations.</h1>
+          <p class="step-desc">When the AI should hand a real human the phone — and what to do when nobody's around.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="live_transfer">Live transfer phone number</label>
+            <input type="tel" id="live_transfer" name="live_transfer" placeholder="(555) 555-0123" data-trackable data-phone />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="missed_transfer">If the transfer is missed</label>
+            <select id="missed_transfer" name="missed_transfer" data-trackable>
+              <option value="">Select fallback behavior</option>
+              <option value="voicemail">AI takes voicemail</option>
+              <option value="book">AI books them</option>
+              <option value="callback">Tell caller we'll call back</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="must_transfer">Calls that MUST be transferred live</label>
+          <textarea id="must_transfer" name="must_transfer" placeholder="e.g. Existing customer follow-ups, warranty disputes, large commercial accounts" data-trackable></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="never_handle">Calls the AI should NEVER handle alone</label>
+          <textarea id="never_handle" name="never_handle" placeholder="e.g. Insurance claims, billing disputes, anything involving legal language" data-trackable></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">After-hours handling</label>
+          <div class="radio-stack">
+            <label class="radio-card">
+              <input type="radio" name="after_hours" value="message" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Take a message, call back next business day</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="after_hours" value="oncall" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Transfer emergencies to the on-call number</div>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="after_hours" value="morning" data-trackable />
+              <span class="radio-mark"></span>
+              <span class="radio-card-text">
+                <div class="radio-card-title">Book them into the next available morning slot</div>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <div style="display:flex; align-items:center; gap:20px;">
+            <div class="nav-hint"><span class="kbd">Enter</span> to continue</div>
+            <button type="button" class="btn-primary" data-next>Continue <span class="arr">→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 6 -->
+      <section class="form-step" data-step="6" data-step-name="FAQs & Extras">
+        <div class="step-header">
+          <div class="step-eyebrow">
+            Step 06 <span>of 06</span>
+            <span class="filled-count">Final step — almost there.</span>
+          </div>
+          <h1 class="step-h1">FAQs & the fine print.</h1>
+          <p class="step-desc">Anything else the AI needs in its brain — common questions, warranty language, internal policies.</p>
+        </div>
+
+        <div class="faq-block">
+          <div class="faq-block-title">FAQ 01 <span class="optional-tag">Optional</span></div>
+          <div class="field-group" style="margin-bottom:18px;">
+            <label class="field-label" for="faq1_q">Question</label>
+            <input type="text" id="faq1_q" name="faq1_q" placeholder="e.g. Do you work on commercial overhead doors?" data-trackable data-faq-pair="1" />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label" for="faq1_a">Answer</label>
+            <input type="text" id="faq1_a" name="faq1_a" placeholder="The exact wording the AI should use." data-trackable data-faq-pair="1" />
+          </div>
+        </div>
+
+        <div class="faq-block">
+          <div class="faq-block-title">FAQ 02 <span class="optional-tag">Optional</span></div>
+          <div class="field-group" style="margin-bottom:18px;">
+            <label class="field-label" for="faq2_q">Question</label>
+            <input type="text" id="faq2_q" name="faq2_q" placeholder="e.g. How long does a spring replacement take?" data-trackable data-faq-pair="2" />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label" for="faq2_a">Answer</label>
+            <input type="text" id="faq2_a" name="faq2_a" placeholder="The exact wording the AI should use." data-trackable data-faq-pair="2" />
+          </div>
+        </div>
+
+        <div class="faq-block">
+          <div class="faq-block-title">FAQ 03 <span class="optional-tag">Optional</span></div>
+          <div class="field-group" style="margin-bottom:18px;">
+            <label class="field-label" for="faq3_q">Question</label>
+            <input type="text" id="faq3_q" name="faq3_q" placeholder="e.g. Do you offer financing?" data-trackable data-faq-pair="3" />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label" for="faq3_a">Answer</label>
+            <input type="text" id="faq3_a" name="faq3_a" placeholder="The exact wording the AI should use." data-trackable data-faq-pair="3" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="warranty">Warranty / guarantee policy</label>
+          <textarea id="warranty" name="warranty" placeholder="e.g. 1-year warranty on parts and labor for all spring replacements" data-trackable></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="extras">Anything else the AI must know</label>
+          <textarea id="extras" name="extras" placeholder="Internal jargon, scheduling quirks, things you'd tell a brand-new dispatcher on day one." data-trackable></textarea>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="btn-ghost" data-prev>← Back</button>
+          <div style="display:flex; align-items:center; gap:20px;">
+            <div class="nav-hint"><span class="kbd">⌘ + Enter</span> to submit</div>
+            <button type="submit" class="btn-primary" id="submitBtn">
+              <span class="spinner"></span>
+              <span class="btn-label">Submit onboarding</span>
+              <span class="arr">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </form>
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="alert" aria-live="polite"></div>
+
+<!-- Success screen -->
+<div class="success-screen" id="successScreen" role="dialog" aria-modal="true">
+  <div class="success-inner">
+    <div class="check-circle">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5 12.5l4.5 4.5L19 7" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="success-eyebrow">Onboarding complete</div>
+    <h2>You're in. We'll take it from here.</h2>
+    <p>Your responses are on their way to the Wild AI build team. We'll have a working voice agent ready for a test call within 48 hours — keep an eye on the inbox you registered with.</p>
+    <div class="success-meta">
+      <div>Submitted<b id="submittedAt">—</b></div>
+      <div>Reference<b id="refCode">—</b></div>
+      <div>Build ETA<b>48 hours</b></div>
+    </div>
+    <div class="success-actions">
+      <button type="button" class="btn-ghost" id="downloadCopyBtn">Download a copy (JSON)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  GOOGLE FORM CONFIGURATION
+//  Replace each "entry.XXXXXXXXX" with the entry ID from your
+//  Google Form's prefilled-link URL. Leave any field you don't
+//  want submitted as an empty string "".
+// ============================================================
+const GOOGLE_FORM_CONFIG = {
+  formUrl: "https://docs.google.com/forms/d/1lGATbSY8SPbRPMErxNNRDnJTT192sQoTR6w0Eaihawk/formResponse",
+  fields: {
+    businessName:        "entry.216073442",
+    ownerName:           "entry.556282157",
+    mainPhone:           "entry.871836656",
+    callbackPhone:       "entry.2130718482",
+    serviceArea:         "entry.1757253800",
+    weekdayHours:        "entry.1969468798",
+    weekendHours:        "entry.1346062361",
+    emergencyPolicy:     "entry.2104515924",
+    emergencyPhone:      "entry.1463877477",
+    servicesOffered:     "entry.1791462112",
+    marketServed:        "entry.1998130994",
+    brands:              "entry.1410452514",
+    notOffered:          "entry.1151919260",
+    bookingMethod:       "entry.597021615",
+    availability:        "entry.404086825",
+    windowLength:        "entry.254541664",
+    bookingDest:         "entry.666636265",
+    bookingInfoRequired: "entry.254252898",
+    quotePolicy:         "entry.289865999",
+    tripFee:             "entry.123275023",
+    tripFeeWaived:       "entry.2116277873",
+    priceRanges:         "entry.1944349619",
+    promos:              "entry.1631887643",
+    transferPhone:       "entry.215370928",
+    missedTransfer:      "entry.240229897",
+    alwaysTransfer:      "entry.1557812387",
+    neverHandle:         "entry.1745623152",
+    afterHours:          "entry.36088406",
+    faq1q:               "entry.2140618729",
+    faq1a:               "entry.1757524038",
+    faq2q:               "entry.141150432",
+    faq2a:               "entry.1009740965",
+    faq3q:               "entry.92351765",
+    faq3a:               "entry.1837522193",
+    warranty:            "entry.567458287",
+    extraNotes:          "entry.1078405123"
+  }
+};
+
+(function() {
+  const TOTAL_STEPS = 6;
+  const STORAGE_KEY = 'wildai_onboarding_v2';
+  let currentStep = 1;
+  const completed = new Set();
+  let isAnimating = false;
+
+  const stepsList = document.getElementById('stepsList');
+  const stepItems = stepsList.querySelectorAll('.step-item');
+  const mobileStepper = document.getElementById('mobileStepper');
+  const mobilePills = mobileStepper.querySelectorAll('.mobile-step-pill');
+  const formSteps = document.querySelectorAll('.form-step');
+  const progressFill = document.getElementById('progressFill');
+  const mobileProgressFill = document.getElementById('mobileProgressFill');
+  const stepNumLabel = document.getElementById('stepNumLabel');
+  const stepPctLabel = document.getElementById('stepPctLabel');
+  const savedIndicator = document.getElementById('savedIndicator');
+  const toast = document.getElementById('toast');
+  const restoreBanner = document.getElementById('restoreBanner');
+  const form = document.getElementById('onboardingForm');
+
+  // ============== Phone number formatting ==============
+  function formatPhone(raw) {
+    const digits = raw.replace(/\D/g, '').slice(0, 11);
+    if (digits.length === 0) return '';
+    if (digits.length <= 3) return '(' + digits;
+    if (digits.length <= 6) return '(' + digits.slice(0, 3) + ') ' + digits.slice(3);
+    if (digits.length <= 10) return '(' + digits.slice(0, 3) + ') ' + digits.slice(3, 6) + '-' + digits.slice(6);
+    // 11 digits: +1 leading
+    return '+' + digits.slice(0, 1) + ' (' + digits.slice(1, 4) + ') ' + digits.slice(4, 7) + '-' + digits.slice(7);
+  }
+  document.querySelectorAll('input[data-phone]').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const cursor = e.target.selectionStart;
+      const oldLen = e.target.value.length;
+      e.target.value = formatPhone(e.target.value);
+      const newLen = e.target.value.length;
+      const newCursor = cursor + (newLen - oldLen);
+      try { e.target.setSelectionRange(newCursor, newCursor); } catch (err) {}
+    });
+  });
+
+  // ============== Conditional reveal ==============
+  document.querySelectorAll('[data-conditional-group]').forEach(group => {
+    group.querySelectorAll('input[type="radio"]').forEach(r => {
+      r.addEventListener('change', () => {
+        const target = document.getElementById(group.querySelector('[data-toggle-conditional]').dataset.toggleConditional);
+        const hasToggleSel = group.querySelector('[data-toggle-conditional]:checked');
+        target.classList.toggle('show', !!hasToggleSel);
+      });
+    });
+  });
+
+  // ============== Time quick-presets ==============
+  document.querySelectorAll('.time-quick').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.timePreset;
+      const open = btn.dataset.open;
+      const close = btn.dataset.close;
+      const openInput = document.querySelector(`input[name="${preset}_open"]`);
+      const closeInput = document.querySelector(`input[name="${preset}_close"]`);
+      if (openInput) { openInput.value = open; openInput.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (closeInput) { closeInput.value = close; closeInput.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+  });
+
+  // ============== Checkbox bulk actions ==============
+  document.querySelectorAll('[data-check-all]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll(`input[name="${btn.dataset.checkAll}"]`).forEach(c => {
+        c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+  });
+  document.querySelectorAll('[data-check-none]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll(`input[name="${btn.dataset.checkNone}"]`).forEach(c => {
+        c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+  });
+
+  // ============== Selection counts ==============
+  function updateSelectionCounts() {
+    document.querySelectorAll('[data-count-for]').forEach(span => {
+      const name = span.dataset.countFor;
+      const count = document.querySelectorAll(`input[name="${name}"]:checked`).length;
+      span.textContent = count === 0 ? '0 selected' : `${count} selected`;
+      span.classList.toggle('has-selection', count > 0);
+    });
+  }
+
+  // ============== Per-step filled counts ==============
+  function isFieldFilled(field) {
+    if (field.type === 'radio' || field.type === 'checkbox') return false;
+    return field.value && field.value.trim().length > 0;
+  }
+  function updateFilledCounts() {
+    formSteps.forEach(step => {
+      const stepNum = step.dataset.step;
+      const filledBadge = document.querySelector(`[data-filled-for="${stepNum}"]`);
+      if (!filledBadge) return;
+
+      const trackables = step.querySelectorAll('[data-trackable]');
+      const seenGroups = new Set();
+      let filled = 0;
+      let total = 0;
+
+      trackables.forEach(field => {
+        if (field.type === 'radio' || field.type === 'checkbox') {
+          if (seenGroups.has(field.name)) return;
+          seenGroups.add(field.name);
+          total++;
+          if (document.querySelector(`input[name="${field.name}"]:checked`)) filled++;
+        } else {
+          total++;
+          if (isFieldFilled(field)) filled++;
+        }
+      });
+
+      filledBadge.textContent = filled;
+      const totalBadge = document.querySelector(`[data-total-for="${stepNum}"]`);
+      if (totalBadge) totalBadge.textContent = total;
+    });
+  }
+
+  // ============== FAQ block highlight ==============
+  function updateFaqHighlights() {
+    [1, 2, 3].forEach(n => {
+      const inputs = document.querySelectorAll(`[data-faq-pair="${n}"]`);
+      const anyFilled = [...inputs].some(i => i.value.trim());
+      const block = inputs[0]?.closest('.faq-block');
+      if (block) block.classList.toggle('filled', anyFilled);
+    });
+  }
+
+  // ============== Autosave ==============
+  let saveTimer = null;
+  function saveProgress() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const data = collectFormData(false);
+      data.__step = currentStep;
+      data.__completed = [...completed];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        flashSaved();
+      } catch (err) { console.warn('Save failed', err); }
+    }, 400);
+  }
+  function flashSaved() {
+    savedIndicator.classList.add('visible');
+    clearTimeout(flashSaved._t);
+    flashSaved._t = setTimeout(() => savedIndicator.classList.remove('visible'), 1400);
+  }
+
+  function restoreProgress() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    let data;
+    try { data = JSON.parse(raw); } catch { return false; }
+
+    let restored = false;
+    Object.keys(data).forEach(key => {
+      if (key.startsWith('__')) return;
+      const fields = form.querySelectorAll(`[name="${key}"]`);
+      if (!fields.length) return;
+      const val = data[key];
+
+      if (fields[0].type === 'checkbox') {
+        const vals = Array.isArray(val) ? val : [val];
+        fields.forEach(f => { f.checked = vals.includes(f.value); });
+        restored = true;
+      } else if (fields[0].type === 'radio') {
+        fields.forEach(f => { f.checked = (f.value === val); });
+        if (val) restored = true;
+      } else {
+        fields[0].value = val || '';
+        if (val) restored = true;
+      }
+    });
+
+    if (data.__completed) data.__completed.forEach(s => completed.add(s));
+    if (data.__step) currentStep = data.__step;
+
+    // Trigger any conditional reveals
+    document.querySelectorAll('[data-conditional-group] input[type="radio"]:checked').forEach(r => {
+      r.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    return restored;
+  }
+
+  function clearProgress() {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+
+  // Wire up autosave on every trackable input
+  form.addEventListener('input', () => {
+    saveProgress();
+    updateSelectionCounts();
+    updateFilledCounts();
+    updateFaqHighlights();
+  });
+  form.addEventListener('change', () => {
+    saveProgress();
+    updateSelectionCounts();
+    updateFilledCounts();
+    updateFaqHighlights();
+  });
+
+  // ============== Restore banner ==============
+  document.getElementById('dismissRestore').addEventListener('click', () => {
+    restoreBanner.classList.remove('show');
+  });
+  document.getElementById('discardBtn').addEventListener('click', () => {
+    if (confirm('Start over and clear all saved progress?')) {
+      clearProgress();
+      location.reload();
+    }
+  });
+
+  // ============== Progress / navigation ==============
+  function updateProgress() {
+    const pct = Math.round((completed.size / TOTAL_STEPS) * 100);
+    progressFill.style.width = pct + '%';
+    mobileProgressFill.style.width = pct + '%';
+    stepPctLabel.textContent = pct + '%';
+    stepNumLabel.textContent = String(currentStep).padStart(2, '0');
+
+    stepItems.forEach(item => {
+      const n = parseInt(item.dataset.step, 10);
+      item.classList.remove('active', 'complete', 'clickable');
+      if (completed.has(n)) item.classList.add('complete');
+      if (n === currentStep) item.classList.add('active');
+      if (completed.has(n) || n < currentStep) item.classList.add('clickable');
+    });
+    mobilePills.forEach(pill => {
+      const n = parseInt(pill.dataset.step, 10);
+      pill.classList.remove('active', 'complete', 'clickable');
+      if (completed.has(n)) pill.classList.add('complete');
+      if (n === currentStep) pill.classList.add('active');
+      if (completed.has(n) || n < currentStep) pill.classList.add('clickable');
+    });
+  }
+
+  function goToStep(n, direction) {
+    if (n < 1 || n > TOTAL_STEPS || isAnimating) return;
+    if (n === currentStep) return;
+
+    const current = document.querySelector('.form-step.active');
+    const target = document.querySelector(`.form-step[data-step="${n}"]`);
+    if (!target) return;
+
+    isAnimating = true;
+    current.classList.remove('active');
+    target.classList.add('active');
+    currentStep = n;
+    updateProgress();
+    saveProgress();
+
+    // Scroll active mobile pill into view
+    const activePill = mobileStepper.querySelector(`.mobile-step-pill[data-step="${n}"]`);
+    if (activePill) {
+      activePill.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Focus first input in new step
+    setTimeout(() => {
+      isAnimating = false;
+      const firstInput = target.querySelector('input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]), textarea, select');
+      if (firstInput && window.innerWidth > 900) {
+        firstInput.focus({ preventScroll: true });
+      }
+    }, 400);
+  }
+
+  function validateStep(n) {
+    let valid = true;
+    if (n === 1) {
+      const bn = document.getElementById('business_name');
+      if (!bn.value.trim()) {
+        bn.classList.add('error');
+        document.getElementById('businessNameError').classList.add('show');
+        bn.focus();
+        showToast('Business name is required to continue.');
+        valid = false;
+      } else {
+        bn.classList.remove('error');
+        document.getElementById('businessNameError').classList.remove('show');
+      }
+      // Validate phone formats if present
+      document.querySelectorAll('.form-step[data-step="1"] input[data-phone]').forEach(p => {
+        if (p.value && p.value.replace(/\D/g, '').length < 10) {
+          p.classList.add('error');
+          valid = false;
+        } else {
+          p.classList.remove('error');
+        }
+      });
+      if (!valid && document.querySelector('.form-step[data-step="1"] input[data-phone].error')) {
+        showToast('One of your phone numbers looks incomplete.');
+      }
+    }
+    return valid;
+  }
+
+  // Clear error on input
+  document.getElementById('business_name').addEventListener('input', (e) => {
+    if (e.target.value.trim()) {
+      e.target.classList.remove('error');
+      document.getElementById('businessNameError').classList.remove('show');
+    }
+  });
+  document.querySelectorAll('input[data-phone]').forEach(p => {
+    p.addEventListener('input', () => p.classList.remove('error'));
+  });
+
+  // Toast
+  function showToast(msg, ms = 3000) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove('show'), ms);
+  }
+
+  // Nav buttons
+  document.querySelectorAll('[data-next]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!validateStep(currentStep)) return;
+      completed.add(currentStep);
+      goToStep(currentStep + 1, 'forward');
+    });
+  });
+  document.querySelectorAll('[data-prev]').forEach(btn => {
+    btn.addEventListener('click', () => goToStep(currentStep - 1, 'back'));
+  });
+
+  // Sidebar click
+  stepItems.forEach(item => {
+    item.addEventListener('click', () => {
+      const n = parseInt(item.dataset.step, 10);
+      if (completed.has(n) || n < currentStep) goToStep(n);
+    });
+  });
+  mobilePills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      const n = parseInt(pill.dataset.step, 10);
+      if (completed.has(n) || n < currentStep) goToStep(n);
+    });
+  });
+
+  // ============== Keyboard shortcuts ==============
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    const isTextarea = tag === 'textarea';
+    const isInput = tag === 'input';
+
+    // Cmd/Ctrl+Enter on final step submits
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      if (currentStep === TOTAL_STEPS) {
+        e.preventDefault();
+        document.getElementById('submitBtn').click();
+      }
+      return;
+    }
+
+    // Plain Enter — advance step (not in textarea)
+    if (e.key === 'Enter' && !isTextarea) {
+      if (currentStep < TOTAL_STEPS) {
+        e.preventDefault();
+        const activeStep = document.querySelector('.form-step.active');
+        const nextBtn = activeStep.querySelector('[data-next]');
+        if (nextBtn) nextBtn.click();
+      } else {
+        // Final step — submit
+        e.preventDefault();
+        document.getElementById('submitBtn').click();
+      }
+      return;
+    }
+
+    // Esc — go back
+    if (e.key === 'Escape' && currentStep > 1 && !isInput && !isTextarea) {
+      goToStep(currentStep - 1);
+    }
+  });
+
+  // ============== Submit ==============
+  let lastFormData = null;
+
+  // Map canonical form fields → Google Form entry IDs
+  function buildGoogleFormBody(data) {
+    const f = GOOGLE_FORM_CONFIG.fields;
+    const weekday = (data.weekday_open || data.weekday_close)
+      ? `${data.weekday_open || '—'} to ${data.weekday_close || '—'}` : '';
+    const weekend = (data.weekend_open || data.weekend_close)
+      ? `${data.weekend_open || '—'} to ${data.weekend_close || '—'}` : '';
+
+    const map = {
+      [f.businessName]:        data.business_name,
+      [f.ownerName]:           data.owner_name,
+      [f.mainPhone]:           data.main_phone,
+      [f.callbackPhone]:       data.callback_phone,
+      [f.serviceArea]:         data.service_area,
+      [f.weekdayHours]:        weekday,
+      [f.weekendHours]:        weekend,
+      [f.emergencyPolicy]:     data.emergency_policy,
+      [f.emergencyPhone]:      data.emergency_transfer_number,
+      [f.servicesOffered]:     data.services || [],
+      [f.marketServed]:        data.market,
+      [f.brands]:              data.brands_specialized,
+      [f.notOffered]:          data.services_not_offered,
+      [f.bookingMethod]:       data.booking_method,
+      [f.availability]:        data.availability,
+      [f.windowLength]:        data.service_window,
+      [f.bookingDest]:         data.booking_destination,
+      [f.bookingInfoRequired]: data.required_info || [],
+      [f.quotePolicy]:         data.ai_quote,
+      [f.tripFee]:             data.trip_charge,
+      [f.tripFeeWaived]:       data.trip_waived,
+      [f.priceRanges]:         data.price_ranges,
+      [f.promos]:              data.active_promotions,
+      [f.transferPhone]:       data.live_transfer,
+      [f.missedTransfer]:      data.missed_transfer,
+      [f.alwaysTransfer]:      data.must_transfer,
+      [f.neverHandle]:         data.never_handle,
+      [f.afterHours]:          data.after_hours,
+      [f.faq1q]:               data.faq1_q,
+      [f.faq1a]:               data.faq1_a,
+      [f.faq2q]:               data.faq2_q,
+      [f.faq2a]:               data.faq2_a,
+      [f.faq3q]:               data.faq3_q,
+      [f.faq3a]:               data.faq3_a,
+      [f.warranty]:            data.warranty,
+      [f.extraNotes]:          data.extras
+    };
+
+    const body = new URLSearchParams();
+    Object.entries(map).forEach(([entryId, value]) => {
+      if (!entryId || !entryId.startsWith('entry.')) return;
+      if (value === undefined || value === null || value === '') return;
+      if (Array.isArray(value)) {
+        // Google Forms checkbox questions expect one entry per checked value
+        value.forEach(v => { if (v !== '' && v != null) body.append(entryId, String(v)); });
+      } else {
+        body.append(entryId, String(value));
+      }
+    });
+    return body;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    completed.add(currentStep);
+    updateProgress();
+
+    const data = collectFormData(true);
+    lastFormData = data;
+
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.classList.add('loading');
+    submitBtn.querySelector('.btn-label').textContent = 'Sending...';
+
+    try {
+      const body = buildGoogleFormBody(data);
+      await fetch(GOOGLE_FORM_CONFIG.formUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+      });
+    } catch (err) {
+      console.warn('Submission warning:', err);
+      // We still show success — no-cors gives us no response either way,
+      // and a network failure on the user's end shouldn't trap them.
+    }
+
+    // Brief pacing beat so the loading state feels real
+    await new Promise(r => setTimeout(r, 400));
+
+    showSuccess(data);
+    clearProgress();
+  });
+
+  function collectFormData(final) {
+    const fd = new FormData(form);
+    const obj = {};
+    for (const [k, v] of fd.entries()) {
+      // Skip any inputs that already carry Google Form entry IDs as their name.
+      // We only want the canonical, human-named fields here.
+      if (k.startsWith('entry.')) continue;
+      if (obj[k] !== undefined) {
+        if (Array.isArray(obj[k])) obj[k].push(v);
+        else obj[k] = [obj[k], v];
+      } else obj[k] = v;
+    }
+    // Normalize checkbox arrays
+    ['services', 'required_info'].forEach(name => {
+      const checked = [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
+      obj[name] = checked;
+    });
+    if (final) {
+      obj.__submitted_at = new Date().toISOString();
+      obj.__ref = generateRef();
+    }
+    return obj;
+  }
+
+  function generateRef() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let r = 'WA-';
+    for (let i = 0; i < 6; i++) r += chars[Math.floor(Math.random() * chars.length)];
+    return r;
+  }
+
+  function showSuccess(data) {
+    const screen = document.getElementById('successScreen');
+    document.getElementById('submittedAt').textContent =
+      new Date(data.__submitted_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    document.getElementById('refCode').textContent = data.__ref;
+    screen.classList.add('show');
+  }
+
+  // Download JSON copy
+  document.getElementById('downloadCopyBtn').addEventListener('click', () => {
+    if (!lastFormData) return;
+    const blob = new Blob([JSON.stringify(lastFormData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wildai-onboarding-${lastFormData.__ref || 'submission'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // ============== Init ==============
+  const hadSaved = restoreProgress();
+  if (hadSaved) {
+    restoreBanner.classList.add('show');
+    // Don't auto-jump to the saved step — they can click in sidebar
+    // But mark visited steps clickable
+  }
+  // Make sure current step is shown
+  formSteps.forEach(s => s.classList.toggle('active', parseInt(s.dataset.step, 10) === currentStep));
+
+  updateSelectionCounts();
+  updateFilledCounts();
+  updateFaqHighlights();
+  updateProgress();
+})();
+</script>
+
+</body>
+</html>
