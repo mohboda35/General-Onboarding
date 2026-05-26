@@ -2022,6 +2022,8 @@ const GOOGLE_FORM_CONFIG = {
 
     try {
       const body = buildGoogleFormBody(data);
+      console.log('Body length:', body.toString().length);
+      console.log('Full body:', body.toString());
       await fetch(GOOGLE_FORM_CONFIG.formUrl, {
         method: 'POST',
         mode: 'no-cors',
